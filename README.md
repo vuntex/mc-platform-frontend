@@ -1,0 +1,110 @@
+# MC Platform Frontend — Slice 1: Auth/Session
+
+Next.js (App Router, TS) + Tailwind + shadcn/ui + Axios. This slice is **only**
+the auth/session foundation. Rank-management UI is Slice 2 and hangs inside the
+protected shell at `src/app/(protected)/`.
+
+## Setup
+
+```bash
+cp .env.example .env.local   # set NEXT_PUBLIC_API_BASE_URL to the backend origin
+npm install
+npm run dev
+```
+
+`NEXT_PUBLIC_API_BASE_URL` must be the exact origin the backend CORS config
+allow-lists, or the `X-Refresh` preflight (and thus refresh/logout) fails.
+
+## Backend contract (fixed — verified against the Spring service)
+
+| Call    | Endpoint                            | Auth                          | Notes |
+|---------|-------------------------------------|-------------------------------|-------|
+| Login   | `POST /api/web-auth/login`          | none → sets `mcweb_refresh` cookie | body `{ username, password }` → `{ accessToken, accessExpiresAtEpochMilli, refreshExpiresAtEpochMilli }`. `withCredentials` so the cookie is stored. |
+| Refresh | `POST /api/web-auth/session/refresh`| httpOnly cookie + `X-Refresh` | same TokenPair shape + rotated cookie |
+| Logout  | `POST /api/web-auth/session/logout` | httpOnly cookie + `X-Refresh` | 204, idempotent |
+| Me      | `GET /api/web/me`                   | Bearer access token           | `{ uuid, name }` — display only |
+| Redeem  | `POST /api/web-auth/redeem`         | single-use token in body      | `{ token, password }` → 204 / 410 / 422 / 409 |
+
+### Decisions baked in
+
+- **Access token in memory only** (`lib/api/token-store.ts`), never web storage —
+  consistent with the backend keeping the refresh token out of JS (httpOnly).
+- **`X-Refresh` value is irrelevant** — the backend only checks it is present and
+  non-empty. CSRF safety comes from custom-header-forces-preflight + Origin
+  allow-list + SameSite=Strict. We send a constant `"web"`.
+- **Login error is deliberately uniform** — wrong password / unknown name / no
+  web_account all return `401 web_auth_invalid_credentials`. We show one message
+  ("Minecraft-Name oder Passwort ist falsch.") and a *static* `/web link` hint;
+  we never claim to detect the "no account" case.
+- **Identity from `/me`**, not from decoding the JWT. The typed-in `username` is
+  not reused for display.
+
+## Architecture
+
+- `lib/api/endpoints.ts` — the one place URLs are defined.
+- `lib/api/client.ts` — the one Axios instance. Request interceptor attaches the
+  bearer (except cookie-auth calls); response interceptor does **single-flight**
+  refresh-on-401-then-retry, with loop guards (`skipAuthRefresh`, `_retried`).
+- `lib/api/auth.ts` — typed service wrappers (`login/logout/redeem/fetchMe`).
+- `auth/auth-context.tsx` — owns auth state; runs the **silent refresh on app
+  start** so a reload re-derives the session from the surviving cookie without
+  flashing the login page.
+- `app/(protected)/` — client-side guarded shell + placeholder `/dashboard`.
+
+## Not in Slice 1
+
+Full design system/navigation, SSR data fetching. The client base is reused as-is
+by Slice 2.
+
+# Slice 2 — Rank/Permission Management
+
+Lives at `/permissions` inside the protected shell (tabs: **Rollen** / **Spieler-Grants**).
+Reuses the Slice-1 axios layer unchanged — the bearer token, single-flight refresh
+and 401 handling are inherited; this slice adds no auth logic.
+
+## Backend contract (verified against `WebPermissionController`)
+
+All under `/api/web/permission` unless noted. Mutations return the updated resource
+(`RoleResponse` / `PlayerPermissionsResponse`) — local state is updated from the
+response, never blind-refetched. `actor`/`issued_by` is never sent (taken from the JWT).
+
+| Operation | Endpoint |
+|---|---|
+| List roles | `GET /roles` |
+| Create / Update / Delete role | `POST /roles` · `PUT /roles/{id}` · `DELETE /roles/{id}` (204) |
+| Add / Remove role permission | `POST` / `DELETE /roles/{id}/permissions` body `{permission}` → `RoleResponse` |
+| Player search | `GET /api/web/players/search?name=&limit=` → `PlayerSummary[]` (200 [] is normal) |
+| Effective | `GET /players/{uuid}/effective` → `PlayerPermissionsResponse` |
+| Grant / Revoke role | `POST /players/{uuid}/roles` · `DELETE /players/{uuid}/roles/{roleId}?reason=` |
+| Grant / Revoke permission | `POST` / `DELETE /players/{uuid}/permissions` (revoke body `{permission, reason}`) |
+
+### Decisions baked in
+
+- **`ActiveGrant` carries no roleId** (`{label, expiresAtEpochMilli, issuedBy, reason}`).
+  For rank revokes, the `label` (role name) is resolved to a `roleId` via the loaded
+  role list; if it can't be resolved, the revoke button is disabled with a tooltip
+  rather than guessing.
+- **Colours are Adventure-hex** (`&#RRGGBB` / `<#RRGGBB>`) — validated text field +
+  swatch + native picker (`src/lib/color.ts`).
+- **Expiry**: input is a duration → `expiresInSeconds` (`src/components/permissions/expiry-field.tsx`);
+  display is an instant → `expiresAtEpochMilli` with relative remaining (`src/lib/expiry.ts`).
+  null = permanent in both directions.
+- **403 = friendly "keine Berechtigung"** state, not a load error. 401 stays with the
+  Slice-1 layer. Read gate is `permission.read`.
+- **`GET /api/web/me` now returns `permissions[]`** → exposed as `auth.can(node)` for
+  optional button gating; the exact write-node names weren't specified, so buttons are
+  shown and 403 is the authoritative guard.
+- **`isDefault` roles can't be deleted** — the button is locked with a tooltip (the
+  backend also rejects with 409, surfaced verbatim if ever reached).
+
+## Structure
+
+- `lib/api/permission.ts` — typed service over the central axios instance.
+- `lib/api/types.ts` — DTOs (exact backend field names).
+- `components/permissions/*` — panels, dialogs, sheet, search combobox, field helpers.
+- `app/(protected)/permissions/page.tsx` — loads roles once, shares them across both tabs.
+
+## Not in Slice 2
+
+SSE/live push (refetch only), display-icon image rendering, bulk operations,
+weight drag&drop, audit-log viewer.
