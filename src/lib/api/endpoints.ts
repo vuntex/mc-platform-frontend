@@ -21,6 +21,12 @@ export const API_ENDPOINTS = {
     me: "/api/web/me",
     /** GET ?name=&limit= -> PlayerSummary[]. Empty result (200 []) is normal. */
     playerSearch: "/api/web/players/search",
+    /** GET -> PlayerSummary. Authoritative uuid->name; 404 player_not_found when unknown. */
+    player: (uuid: string) => `/api/web/players/${uuid}`,
+    /** GET ?limit= -> RecentPlayerSummary[]. Online first, then lastSeen desc (gated by permission.read). */
+    playersRecent: "/api/web/players/recent",
+    /** GET -> PlayerStatsResponse. Top-level counters (gated by permission.read). */
+    playersStats: "/api/web/players/stats",
   },
   /**
    * Rank/permission management surface (Slice 2). Read gated by `permission.read`,
@@ -28,6 +34,8 @@ export const API_ENDPOINTS = {
    * "not allowed" state, not a load error. The acting admin comes from the JWT.
    */
   permission: {
+    /** GET -> PermissionCatalogResponse. Grouped, described web permissions (gated by permission.read). */
+    catalog: "/api/web/permission/catalog",
     /** GET -> RoleResponse[]. */
     roles: "/api/web/permission/roles",
     /** GET/PUT/DELETE one role. */
@@ -53,6 +61,37 @@ export const API_ENDPOINTS = {
     /** POST (grant) / DELETE (revoke, body {permission, reason}) -> PlayerPermissionsResponse. */
     playerPermissions: (uuid: string) =>
       `/api/web/permission/players/${uuid}/permissions`,
+  },
+  /**
+   * Punishment-template management surface. Read gated by `punishment.template.read`,
+   * writes by granular `punishment.template.*` (403 = friendly "not allowed"). Edit
+   * and delete carry `?expectedVersion=` (optimistic locking); delete is a soft-delete.
+   */
+  punishment: {
+    /** GET (list incl. inactive) / POST (create) -> PunishmentTemplateAdminResponse[]. */
+    templates: "/api/web/punishment/templates",
+    /** GET / PUT one template (by UUID id); DELETE ?expectedVersion= (soft-delete). */
+    template: (id: string) =>
+      `/api/web/punishment/templates/${encodeURIComponent(id)}`,
+  },
+  /**
+   * Read-only web economy surface (Slice: 001-frontend-economy). All gated by
+   * `permission.economy.read` (403 = friendly "no permission" state). Money is
+   * BIGINT in the currency's smallest unit — format via formatAmount.
+   */
+  economy: {
+    /** GET -> PlayerBalancesResponse. Unknown player -> 200 empty list. */
+    playerBalances: (uuid: string) =>
+      `/api/web/economy/players/${uuid}/balances`,
+    /** GET ?currency&type&before&limit -> EconomyHistoryResponse (player set). */
+    playerHistory: (uuid: string) =>
+      `/api/web/economy/players/${uuid}/history`,
+    /** GET ?currency&type&source&before&limit -> EconomyHistoryResponse (player null). */
+    history: "/api/web/economy/history",
+    /** GET -> TransactionDetailResponse. Unknown id -> 404 economy_transaction_not_found. */
+    transaction: (id: string) => `/api/web/economy/transactions/${id}`,
+    /** GET (SSE, ?player=) -> stream of BalanceStreamEvent frames. Bearer via fetch-SSE. */
+    stream: "/api/web/economy/stream",
   },
 } as const;
 

@@ -69,16 +69,16 @@ completing identity as a staff user returns to the CP and lands authenticated on
 
 ### Tests for User Story 1 (OPTIONAL) ⚠️
 
-- [ ] T009 [P] [US1] Unit test `sanitizeReturnPath` (accepts `/dashboard`, `/players/x`; coerces `//evil.com`, `https://evil.com`, `/\evil`, `""` → `/dashboard`) in `src/lib/auth/sign-in.test.ts`.
-- [ ] T010 [P] [US1] Unit test the exchange status→outcome mapping (200→redirect+cookie, 403→/no-access, 410/401/none→retry, never cookie on non-200) in `src/lib/server/auth-exchange.test.ts`.
+- [X] T009 [P] [US1] Unit test `sanitizeReturnPath` (accepts `/dashboard`, `/players/x`; coerces `//evil.com`, `https://evil.com`, `/\evil`, `""` → `/dashboard`) in `src/lib/auth/sign-in.test.ts`.
+- [X] T010 [P] [US1] Unit test the exchange status→outcome mapping (200→redirect+cookie, 403→/no-access, 410/401/none→retry, never cookie on non-200) in `src/lib/server/auth-exchange.test.ts`.
 
 ### Implementation for User Story 1
 
 - [ ] T011 [US1] Create `src/lib/server/auth-exchange.ts` (`import "server-only"`): `exchangeCode(code)` POSTs `TokenExchangeRequest` to `${CP_BACKEND_ORIGIN}/api/web-auth/token` (server `fetch`), returns a discriminated result `{ ok: true, setCookie }` (raw backend `Set-Cookie` for `mcweb_cp_refresh`) or `{ ok: false, reason: "staff_gate" | "invalid_code" | "client_invalid" | "error" }` mapped from 403/410/401/other. Per contracts §A1.
-- [ ] T012 [US1] Add `src/app/login/route.ts` (GET Route Handler) and delete `src/app/login/page.tsx`: sanitize `?redirect=`, set `cp_post_login_redirect` cookie (`HttpOnly; Secure; SameSite=Lax; Path=/; ~10 min`), then 302 to `buildAuthSignInUrl()`. Renders no form. Per contracts §B1 + research R3/R4.
-- [ ] T013 [US1] Add `src/app/auth/callback/route.ts` (GET Route Handler): read `code`; if absent → 302 to `/login`; else call `exchangeCode`. On `ok` → re-emit `mcweb_cp_refresh` on the response as `HttpOnly; Secure; SameSite=Strict; Path=/api/web-auth/session` (no `Domain`), read+clear `cp_post_login_redirect`, 302 to the sanitized return path; on `staff_gate` → 302 `/no-access`; on other → 302 `/login`. Never returns the access token to the browser. Per contracts §B2 + research R1/R2/R7.
-- [ ] T014 [US1] In `src/auth/auth-context.tsx`, remove `login(username,password)` and its `apiLogin` import; add `signIn(returnPath?)` that performs a full-page navigation to `/login?redirect=<path>`. Keep the boot-time silent refresh, `logout`, `me`, and `can` unchanged. Update the `AuthContextValue` type accordingly.
-- [ ] T015 [US1] In `src/app/(protected)/layout.tsx`, confirm the unauthenticated branch routes to `/login?redirect=<pathname>` (now the redirect Route Handler); no code change if already so, otherwise switch it to `signIn(pathname)`.
+- [X] T012 [US1] Add `src/app/login/route.ts` (GET Route Handler) and delete `src/app/login/page.tsx`: sanitize `?redirect=`, set `cp_post_login_redirect` cookie (`HttpOnly; Secure; SameSite=Lax; Path=/; ~10 min`), then 302 to `buildAuthSignInUrl()`. Renders no form. Per contracts §B1 + research R3/R4.
+- [X] T013 [US1] Add `src/app/auth/callback/route.ts` (GET Route Handler): read `code`; if absent → 302 to `/login`; else call `exchangeCode`. On `ok` → re-emit `mcweb_cp_refresh` on the response as `HttpOnly; Secure; SameSite=Strict; Path=/api/web-auth/session` (no `Domain`), read+clear `cp_post_login_redirect`, 302 to the sanitized return path; on `staff_gate` → 302 `/no-access`; on other → 302 `/login`. Never returns the access token to the browser. Per contracts §B2 + research R1/R2/R7.
+- [X] T014 [US1] In `src/auth/auth-context.tsx`, remove `login(username,password)` and its `apiLogin` import; add `signIn(returnPath?)` that performs a full-page navigation to `/login?redirect=<path>`. Keep the boot-time silent refresh, `logout`, `me`, and `can` unchanged. Update the `AuthContextValue` type accordingly.
+- [X] T015 [US1] In `src/app/(protected)/layout.tsx`, confirm the unauthenticated branch routes to `/login?redirect=<pathname>` (now the redirect Route Handler); no code change if already so, otherwise switch it to `signIn(pathname)`.
 
 **Checkpoint**: A staff user can sign in end-to-end via auth. and land authenticated; boot silent refresh restores the session on reload (SC-001, SC-003, SC-004).
 
@@ -95,12 +95,12 @@ sign-out/retry action.
 
 ### Tests for User Story 2 (OPTIONAL) ⚠️
 
-- [ ] T016 [P] [US2] Unit/route test asserting the callback maps a `403 staff_gate_denied` exchange result to a 302 → `/no-access` with **no** `Set-Cookie` header, in `src/app/auth/callback/callback.test.ts`.
+- [X] T016 [P] [US2] Unit/route test asserting the callback maps a `403 staff_gate_denied` exchange result to a 302 → `/no-access` with **no** `Set-Cookie` header, in `src/app/auth/callback/callback.test.ts`.
 
 ### Implementation for User Story 2
 
-- [ ] T017 [US2] Create `src/app/no-access/page.tsx` using shadcn `Card`/`Alert`/`Button`: clear "Kein Zugang zum CP" message and a single action that navigates to `/login` (retry / switch account). Holds no session state. Per contracts §B3 (Principle V — proactive lock messaging).
-- [ ] T018 [US2] Verify (and wire if needed) the `staff_gate` branch from T013 lands on `/no-access` and that the recoverable-error branch (`invalid_code`/`client_invalid`/`error`) routes to `/login` without setting any cookie (FR-006, FR-007, FR-016).
+- [X] T017 [US2] Create `src/app/no-access/page.tsx` using shadcn `Card`/`Alert`/`Button`: clear "Kein Zugang zum CP" message and a single action that navigates to `/login` (retry / switch account). Holds no session state. Per contracts §B3 (Principle V — proactive lock messaging).
+- [X] T018 [US2] Verify (and wire if needed) the `staff_gate` branch from T013 lands on `/no-access` and that the recoverable-error branch (`invalid_code`/`client_invalid`/`error`) routes to `/login` without setting any cookie (FR-006, FR-007, FR-016).
 
 **Checkpoint**: US1 and US2 both work; refusal is deterministic and leaves no session artifacts (SC-002).
 

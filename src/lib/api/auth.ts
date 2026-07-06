@@ -5,7 +5,7 @@ import type {
   LoginRequest,
   MeResponse,
   RedeemRequest,
-  TokenPairResponse,
+  AccessTokenResponse,
 } from "@/lib/api/types";
 import { clearAccessToken, setAccessToken } from "@/lib/api/token-store";
 
@@ -23,8 +23,8 @@ import { clearAccessToken, setAccessToken } from "@/lib/api/token-store";
  */
 export async function login(
   payload: LoginRequest,
-): Promise<TokenPairResponse> {
-  const { data } = await api.post<TokenPairResponse>(
+): Promise<AccessTokenResponse> {
+  const { data } = await api.post<AccessTokenResponse>(
     API_ENDPOINTS.auth.login,
     payload,
     {

@@ -9,7 +9,7 @@ import {
   REFRESH_CSRF_VALUE,
 } from "@/lib/config";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
-import type { TokenPairResponse } from "@/lib/api/types";
+import type { AccessTokenResponse } from "@/lib/api/types";
 import {
   clearAccessToken,
   getAccessToken,
@@ -79,7 +79,7 @@ export function refreshSession(): Promise<string> {
 }
 
 async function performRefresh(): Promise<string> {
-  const { data } = await api.post<TokenPairResponse>(
+  const { data } = await api.post<AccessTokenResponse>(
     API_ENDPOINTS.auth.refresh,
     null,
     {

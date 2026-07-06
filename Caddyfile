@@ -1,0 +1,42 @@
+# Local development reverse proxy for the MC platform consumers.
+#
+# Prereqs (macOS): add to /etc/hosts (use .test, NOT .local — .local collides with mDNS):
+#   127.0.0.1 auth.xenoria.test
+#   127.0.0.1 cp.xenoria.test
+#   127.0.0.1 casino.xenoria.test
+#
+# Run: `caddy run` (trust the local CA on first run if prompted).
+# Each subdomain routes /api/* to the Spring backend and everything else to that
+# consumer's Next dev server. This gives same-origin /api and first-party,
+# host-only refresh cookies — identical to production behavior.
+
+{
+	local_certs
+}
+
+cp.xenoria.test {
+	handle /api/* {
+		reverse_proxy localhost:8080
+	}
+	handle {
+		reverse_proxy localhost:3001
+	}
+}
+
+auth.xenoria.test {
+	handle /api/* {
+		reverse_proxy localhost:8080
+	}
+	handle {
+		reverse_proxy localhost:3000
+	}
+}
+
+casino.xenoria.test {
+	handle /api/* {
+		reverse_proxy localhost:8080
+	}
+	handle {
+		reverse_proxy localhost:3002
+	}
+}

@@ -3,8 +3,11 @@ import { API_ENDPOINTS } from "@/lib/api/endpoints";
 import type {
   GrantPermissionWriteRequest,
   GrantRoleWriteRequest,
+  PermissionCatalogResponse,
   PlayerPermissionsResponse,
+  PlayerStatsResponse,
   PlayerSummary,
+  RecentPlayerSummary,
   RolePermissionWriteRequest,
   RoleResponse,
   RoleWriteRequest,
@@ -18,6 +21,16 @@ import type {
  * Mutations return the updated resource (RoleResponse / PlayerPermissionsResponse)
  * so callers update local state directly instead of refetching.
  */
+
+/* --- catalog ----------------------------------------------------------- */
+
+/** GET the grouped, described catalog of all assignable web permissions. */
+export async function getPermissionCatalog(): Promise<PermissionCatalogResponse> {
+  const { data } = await api.get<PermissionCatalogResponse>(
+    API_ENDPOINTS.permission.catalog,
+  );
+  return data;
+}
 
 /* --- roles ------------------------------------------------------------- */
 
@@ -115,6 +128,31 @@ export async function searchPlayers(
   const { data } = await api.get<PlayerSummary[]>(
     API_ENDPOINTS.web.playerSearch,
     { params: { name, limit } },
+  );
+  return data;
+}
+
+/** GET one player's authoritative UUID->name mapping. 404 when the UUID is unknown. */
+export async function getPlayer(uuid: string): Promise<PlayerSummary> {
+  const { data } = await api.get<PlayerSummary>(API_ENDPOINTS.web.player(uuid));
+  return data;
+}
+
+/** GET recently-active players (online first, then lastSeen desc). */
+export async function getActivePlayers(
+  limit = 12,
+): Promise<RecentPlayerSummary[]> {
+  const { data } = await api.get<RecentPlayerSummary[]>(
+    API_ENDPOINTS.web.playersRecent,
+    { params: { limit } },
+  );
+  return data;
+}
+
+/** GET top-level player counters for the overview row. */
+export async function getPlayerStats(): Promise<PlayerStatsResponse> {
+  const { data } = await api.get<PlayerStatsResponse>(
+    API_ENDPOINTS.web.playersStats,
   );
   return data;
 }

@@ -22,3 +22,25 @@ export function hasPermission(
   }
   return false;
 }
+
+/** True when `permission` is a wildcard node ("*" or "a.b.*"). */
+export function isWildcardPermission(permission: string): boolean {
+  return permission === "*" || permission.endsWith(".*");
+}
+
+/**
+ * Can the acting user DELEGATE `permission` (grant it to a role/player)? UX-gating
+ * only — the backend is authoritative and may still answer `authority_ceiling`.
+ *
+ * Rules (PERMISSION_API.md §1): you may only delegate permissions you hold; a
+ * wildcard ("x.*" / "*") may only be delegated if you hold "*" yourself.
+ */
+export function canDelegate(
+  owned: readonly string[] | undefined,
+  permission: string,
+): boolean {
+  if (!owned || owned.length === 0) return false;
+  if (owned.includes("*")) return true;
+  if (isWildcardPermission(permission)) return false; // wildcards need own "*"
+  return hasPermission(owned, permission);
+}

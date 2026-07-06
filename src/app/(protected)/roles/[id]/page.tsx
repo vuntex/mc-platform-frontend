@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Loader2, ShieldX } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, Loader2, ShieldX } from "lucide-react";
 
 import {
   addRoleInheritance,
@@ -12,6 +12,11 @@ import {
 } from "@/lib/api/permission";
 import { describeApiError } from "@/lib/api/errors";
 import { useRoles } from "@/hooks/use-roles";
+import { useAuth } from "@/auth/auth-context";
+import {
+  PERMISSION_ROLE_EDIT,
+  PERMISSION_ROLE_EDIT_INHERIT,
+} from "@/lib/config";
 import type { RoleResponse } from "@/lib/api/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -24,12 +29,14 @@ import {
   type RoleFormState,
 } from "@/components/roles/role-form";
 import { InheritanceEditor } from "@/components/roles/inheritance-editor";
-import { RolePermissionsEditor } from "@/components/roles/role-permissions-editor";
 
 export default function EditRolePage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
   const { roles, status } = useRoles();
+  const { can } = useAuth();
+  const canEdit = can(PERMISSION_ROLE_EDIT);
+  const canEditInherit = can(PERMISSION_ROLE_EDIT_INHERIT);
 
   const [role, setRole] = useState<RoleResponse | null>(null);
   const [form, setForm] = useState<RoleFormState | null>(null);
@@ -143,12 +150,18 @@ export default function EditRolePage() {
                 <AlertDescription>{saveError}</AlertDescription>
               </Alert>
             )}
-            <RoleForm value={form} onChange={setForm} disabled={saving} />
-            <div className="flex justify-end">
-              <Button onClick={handleSave} disabled={saving}>
-                {saving ? "Speichern …" : "Speichern"}
-              </Button>
-            </div>
+            <RoleForm
+              value={form}
+              onChange={setForm}
+              disabled={saving || !canEdit}
+            />
+            {canEdit && (
+              <div className="flex justify-end">
+                <Button onClick={handleSave} disabled={saving}>
+                  {saving ? "Speichern …" : "Speichern"}
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -168,6 +181,7 @@ export default function EditRolePage() {
                   roles={roles}
                   selfId={role.id}
                   inheritedIds={role.inheritedRoleIds}
+                  readOnly={!canEditInherit}
                   onAdd={async (parentId) => {
                     setRole(await addRoleInheritance(role.id, parentId));
                   }}
@@ -183,8 +197,19 @@ export default function EditRolePage() {
             <CardHeader>
               <CardTitle className="text-base">Permissions</CardTitle>
             </CardHeader>
-            <CardContent>
-              <RolePermissionsEditor role={role} onRoleUpdated={setRole} />
+            <CardContent className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                {role.permissions.length === 0
+                  ? "Diese Rolle hat noch keine eigenen Permissions."
+                  : `${role.permissions.length} eigene Permission(s).`}{" "}
+                Verwalte sie im Permission-Katalog.
+              </p>
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/roles/catalog?role=${role.id}`}>
+                  <BookOpen aria-hidden />
+                  {canEdit ? "Permissions verwalten" : "Permissions ansehen"}
+                </Link>
+              </Button>
             </CardContent>
           </Card>
         </div>

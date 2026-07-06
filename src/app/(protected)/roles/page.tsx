@@ -1,6 +1,7 @@
 "use client";
 
-import { Loader2, RefreshCw, ShieldX } from "lucide-react";
+import Link from "next/link";
+import { BookOpen, Loader2, RefreshCw, ShieldX } from "lucide-react";
 
 import { useRoles } from "@/hooks/use-roles";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -12,12 +13,20 @@ export default function RolesPage() {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Rollen</h1>
-        <p className="text-sm text-muted-foreground">
-          Ränge anlegen, ihre Anzeige-Eigenschaften pflegen und Permissions
-          verwalten.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Rollen</h1>
+          <p className="text-sm text-muted-foreground">
+            Ränge anlegen, ihre Anzeige-Eigenschaften pflegen und Permissions
+            verwalten.
+          </p>
+        </div>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/roles/catalog">
+            <BookOpen aria-hidden />
+            Permission-Katalog
+          </Link>
+        </Button>
       </header>
 
       {status === "loading" && (

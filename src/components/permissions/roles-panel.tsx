@@ -6,6 +6,12 @@ import { ArrowDown, ArrowUp, KeyRound, Pencil, Plus, Trash2 } from "lucide-react
 
 import type { RoleResponse } from "@/lib/api/types";
 import { toSwatchHex } from "@/lib/color";
+import { useAuth } from "@/auth/auth-context";
+import {
+  PERMISSION_ROLE_CREATE,
+  PERMISSION_ROLE_DELETE,
+  PERMISSION_ROLE_EDIT,
+} from "@/lib/config";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -30,6 +36,11 @@ interface RolesPanelProps {
 }
 
 export function RolesPanel({ roles, onRemoveRole }: RolesPanelProps) {
+  const { can } = useAuth();
+  const canCreate = can(PERMISSION_ROLE_CREATE);
+  const canEdit = can(PERMISSION_ROLE_EDIT);
+  const canDelete = can(PERMISSION_ROLE_DELETE);
+  const showActions = canEdit || canDelete;
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [deleteTarget, setDeleteTarget] = useState<RoleResponse | null>(null);
 
@@ -48,12 +59,14 @@ export function RolesPanel({ roles, onRemoveRole }: RolesPanelProps) {
           <p className="text-sm text-muted-foreground">
             {roles.length} {roles.length === 1 ? "Rolle" : "Rollen"}
           </p>
-          <Button asChild>
-            <Link href="/roles/new">
-              <Plus aria-hidden />
-              Rolle anlegen
-            </Link>
-          </Button>
+          {canCreate && (
+            <Button asChild>
+              <Link href="/roles/new">
+                <Plus aria-hidden />
+                Rolle anlegen
+              </Link>
+            </Button>
+          )}
         </div>
 
         <div className="rounded-md border">
@@ -79,7 +92,9 @@ export function RolesPanel({ roles, onRemoveRole }: RolesPanelProps) {
                 </TableHead>
                 <TableHead>Flags</TableHead>
                 <TableHead>Permissions</TableHead>
-                <TableHead className="text-right">Aktionen</TableHead>
+                {showActions && (
+                  <TableHead className="text-right">Aktionen</TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -129,48 +144,53 @@ export function RolesPanel({ roles, onRemoveRole }: RolesPanelProps) {
                         </Link>
                       </Button>
                     </TableCell>
-                    <TableCell>
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          asChild
-                          variant="ghost"
-                          size="icon"
-                          aria-label="Bearbeiten"
-                        >
-                          <Link href={`/roles/${role.id}`}>
-                            <Pencil aria-hidden />
-                          </Link>
-                        </Button>
-                        {role.isDefault ? (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span tabIndex={0}>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  disabled
-                                  aria-label="Löschen (gesperrt)"
-                                >
-                                  <Trash2 aria-hidden />
-                                </Button>
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              Standard-Rang kann nicht gelöscht werden
-                            </TooltipContent>
-                          </Tooltip>
-                        ) : (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setDeleteTarget(role)}
-                            aria-label="Löschen"
-                          >
-                            <Trash2 aria-hidden />
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
+                    {showActions && (
+                      <TableCell>
+                        <div className="flex justify-end gap-1">
+                          {canEdit && (
+                            <Button
+                              asChild
+                              variant="ghost"
+                              size="icon"
+                              aria-label="Bearbeiten"
+                            >
+                              <Link href={`/roles/${role.id}`}>
+                                <Pencil aria-hidden />
+                              </Link>
+                            </Button>
+                          )}
+                          {canDelete &&
+                            (role.isDefault ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span tabIndex={0}>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      disabled
+                                      aria-label="Löschen (gesperrt)"
+                                    >
+                                      <Trash2 aria-hidden />
+                                    </Button>
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  Standard-Rang kann nicht gelöscht werden
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => setDeleteTarget(role)}
+                                aria-label="Löschen"
+                              >
+                                <Trash2 aria-hidden />
+                              </Button>
+                            ))}
+                        </div>
+                      </TableCell>
+                    )}
                   </TableRow>
                 );
               })}

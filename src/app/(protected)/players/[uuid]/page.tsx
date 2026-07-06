@@ -2,12 +2,18 @@
 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { ArrowLeft, Loader2, RefreshCw, ShieldX } from "lucide-react";
 
+import { rememberPlayer } from "@/lib/recent-players";
+import { isValidMinecraftName } from "@/lib/minecraft";
+import { usePlayerName } from "@/hooks/use-player-name";
 import { useRoles } from "@/hooks/use-roles";
+import { useAuth } from "@/auth/auth-context";
+import { PERMISSION_ECONOMY_READ } from "@/lib/config";
 import type { PlayerSummary } from "@/lib/api/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PlayerEconomyTab } from "@/components/economy/player-economy-tab";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,19 +24,32 @@ import { SkinViewer3D } from "@/components/player/skin-viewer";
 import { PlayerGrants } from "@/components/player/player-grants";
 
 /** Future per-player areas — shown disabled until the backend provides them. */
-const UPCOMING_TABS = [
-  { value: "economy", label: "Economy" },
-  { value: "stats", label: "Statistiken" },
-];
+const UPCOMING_TABS = [{ value: "stats", label: "Statistiken" }];
 
 function PlayerDetail() {
   const params = useParams<{ uuid: string }>();
   const uuid = params.uuid;
-  const name = useSearchParams().get("name");
+  // The ?name= hint is user-controllable; only trust it when it's a syntactically
+  // valid Minecraft name (optimistic display until the backend confirms).
+  const rawName = useSearchParams().get("name");
+  const hintedName = isValidMinecraftName(rawName) ? rawName : null;
+  // Backend-authoritative name (uuid->name). Overrides the hint once resolved,
+  // so a spoofed ?name= can't stick; falls back to the hint until it arrives.
+  const verifiedName = usePlayerName(uuid);
+  const name = verifiedName ?? hintedName;
   const displayName = name ?? uuid;
+
+  // Record the view for the "recently viewed" list — prefers the verified name,
+  // so chips render a readable, non-spoofed label once the backend confirms it.
+  useEffect(() => {
+    if (name) rememberPlayer({ uuid, name });
+  }, [uuid, name]);
 
   const player: PlayerSummary = { uuid, name: displayName };
   const { roles, status, error, reload } = useRoles();
+  const { can } = useAuth();
+  // Economy is gated by its own node; hide the tab entirely when it's missing.
+  const canEconomy = can(PERMISSION_ECONOMY_READ);
 
   return (
     <div className="space-y-6">
@@ -98,6 +117,9 @@ function PlayerDetail() {
             <Tabs defaultValue="permissions">
               <TabsList>
                 <TabsTrigger value="permissions">Berechtigungen</TabsTrigger>
+                {canEconomy && (
+                  <TabsTrigger value="economy">Economy</TabsTrigger>
+                )}
                 {UPCOMING_TABS.map((tab) => (
                   <TabsTrigger
                     key={tab.value}
@@ -115,6 +137,11 @@ function PlayerDetail() {
               <TabsContent value="permissions" className="pt-4">
                 <PlayerGrants player={player} roles={roles} />
               </TabsContent>
+              {canEconomy && (
+                <TabsContent value="economy" className="pt-4">
+                  <PlayerEconomyTab uuid={uuid} />
+                </TabsContent>
+              )}
             </Tabs>
           )}
         </div>

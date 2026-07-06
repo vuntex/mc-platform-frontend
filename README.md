@@ -6,14 +6,28 @@ protected shell at `src/app/(protected)/`.
 
 ## Setup
 
+The CP runs behind a local reverse proxy (Caddy) so it talks to its backend
+**same-origin** via `/api` — identical cookie/redirect behavior to production.
+
 ```bash
-cp .env.example .env.local   # set NEXT_PUBLIC_API_BASE_URL to the backend origin
+# 1. Hosts (macOS, use .test — NOT .local, which collides with mDNS):
+#    sudo sh -c 'printf "127.0.0.1 auth.xenoria.test\n127.0.0.1 cp.xenoria.test\n127.0.0.1 casino.xenoria.test\n" >> /etc/hosts'
+# 2. Env:
+cp .env.example .env.local   # leave NEXT_PUBLIC_API_BASE_URL EMPTY (same-origin)
+# 3. Reverse proxy (terminates HTTPS, routes /api/* -> backend, else -> Next):
+caddy run                    # uses ./Caddyfile
+# 4. App (binds :3001):
 npm install
 npm run dev
+# Open https://cp.xenoria.test
 ```
 
-`NEXT_PUBLIC_API_BASE_URL` must be the exact origin the backend CORS config
-allow-lists, or the `X-Refresh` preflight (and thus refresh/logout) fails.
+`NEXT_PUBLIC_API_BASE_URL` is intentionally **empty**: the browser calls
+same-origin `/api/*`, which the proxy routes to the backend, so the
+`mcweb_cp_refresh` cookie is first-party and host-only to `cp.`. Server-only vars
+(`AUTH_BASE_URL`, `CP_BACKEND_ORIGIN`, `CP_CLIENT_ID`, `CP_CLIENT_SECRET`,
+`CP_REDIRECT_URI`) power the sign-in redirect and the server-side code exchange;
+they are never shipped to the browser. See `specs/002-cp-central-auth/quickstart.md`.
 
 ## Backend contract (fixed — verified against the Spring service)
 

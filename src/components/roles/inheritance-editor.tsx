@@ -29,6 +29,8 @@ interface InheritanceEditorProps {
   /** Add/remove a parent. May be sync (create) or async (live edit). */
   onAdd: (parentId: number) => void | Promise<void>;
   onRemove: (parentId: number) => void | Promise<void>;
+  /** Hide all edit controls (no permission.role.edit.inherit) — chips only. */
+  readOnly?: boolean;
 }
 
 function RoleDot({ color }: { color: string | null }) {
@@ -48,6 +50,7 @@ export function InheritanceEditor({
   inheritedIds,
   onAdd,
   onRemove,
+  readOnly = false,
 }: InheritanceEditorProps) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<number | null>(null);
@@ -115,24 +118,27 @@ export function InheritanceEditor({
                   Standard
                 </Badge>
               )}
-              <button
-                type="button"
-                onClick={() => run(() => onRemove(role.id), role.id)}
-                disabled={pending !== null}
-                aria-label={`${role.displayName || role.name} nicht mehr erben`}
-                className="ml-0.5 flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              >
-                {pending === role.id ? (
-                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
-                ) : (
-                  <X className="h-3 w-3" aria-hidden />
-                )}
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  onClick={() => run(() => onRemove(role.id), role.id)}
+                  disabled={pending !== null}
+                  aria-label={`${role.displayName || role.name} nicht mehr erben`}
+                  className="ml-0.5 flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  {pending === role.id ? (
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                  ) : (
+                    <X className="h-3 w-3" aria-hidden />
+                  )}
+                </button>
+              )}
             </span>
           ))}
         </div>
       )}
 
+      {!readOnly && (
       <div className="flex flex-wrap items-center gap-2">
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
@@ -200,6 +206,7 @@ export function InheritanceEditor({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

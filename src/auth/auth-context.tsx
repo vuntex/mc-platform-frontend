@@ -10,12 +10,8 @@ import {
   type ReactNode,
 } from "react";
 
-import {
-  fetchMe,
-  login as apiLogin,
-  logout as apiLogout,
-  refreshSession,
-} from "@/lib/api/auth";
+import { fetchMe, logout as apiLogout, refreshSession } from "@/lib/api/auth";
+import { sanitizeReturnPath } from "@/lib/auth/sign-in";
 import { clearAccessToken, subscribe } from "@/lib/api/token-store";
 import type { MeResponse } from "@/lib/api/types";
 import { hasPermission } from "@/lib/permissions";
@@ -35,7 +31,12 @@ interface AuthContextValue {
   me: MeResponse | null;
   /** Best-effort client-side permission check for button gating (UX only). */
   can: (permission: string) => boolean;
-  login: (username: string, password: string) => Promise<void>;
+  /**
+   * Start the central sign-in flow: full-page navigation to the CP `/login`
+   * redirector (which stashes the return path and bounces to auth.). No CP
+   * login form exists anymore.
+   */
+  signIn: (returnPath?: string) => void;
   logout: () => Promise<void>;
 }
 
@@ -85,11 +86,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const login = useCallback(async (username: string, password: string) => {
-    await apiLogin({ username, password }); // sets the in-memory token
-    const profile = await fetchMe();
-    setMe(profile);
-    setStatus("authenticated");
+  const signIn = useCallback((returnPath?: string) => {
+    // Full-page navigation (not the App Router): `/login` is a Route Handler
+    // that 302-redirects to auth. — a client-side transition can't follow it.
+    const target =
+      typeof window === "undefined"
+        ? "/login"
+        : sanitizeReturnPath(returnPath ?? window.location.pathname);
+    const url = `/login?redirect=${encodeURIComponent(target)}`;
+    if (typeof window !== "undefined") {
+      window.location.assign(url);
+    }
   }, []);
 
   const logout = useCallback(async () => {
@@ -109,10 +116,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: status === "authenticated",
       me,
       can,
-      login,
+      signIn,
       logout,
     }),
-    [status, me, can, login, logout],
+    [status, me, can, signIn, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

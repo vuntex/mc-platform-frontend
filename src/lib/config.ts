@@ -3,15 +3,17 @@
  * components — it all funnels through here and through `lib/api/endpoints.ts`.
  */
 
-/** Backend origin, e.g. https://api.example.com — from the build-time env. */
+/** Backend origin for browser calls. EMPTY = same-origin `/api` via the reverse
+ * proxy (the required production model — see specs/002-cp-central-auth). */
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
-if (!API_BASE_URL && typeof window !== "undefined") {
-  // Surfaced loudly in the browser console rather than failing silently with
-  // relative-URL requests that 404 in confusing ways.
+if (API_BASE_URL && typeof window !== "undefined") {
+  // Same-origin (empty) is the intended, secure default: it keeps the refresh
+  // cookie first-party and host-only to cp. A non-empty absolute origin means
+  // cross-site cookies, which breaks the per-consumer isolation model.
   // eslint-disable-next-line no-console
   console.warn(
-    "[config] NEXT_PUBLIC_API_BASE_URL is not set. API calls will use a relative base and likely fail. Copy .env.example to .env.local.",
+    "[config] NEXT_PUBLIC_API_BASE_URL is set to an absolute origin. The CP is designed to call its backend SAME-ORIGIN via /api so the refresh cookie stays first-party to cp. Leave it empty unless you know what you're doing.",
   );
 }
 
@@ -39,3 +41,32 @@ export const PASSWORD_MIN_LENGTH = 8;
 
 /** Backend read gate for the whole /api/web/permission surface (UX gating only). */
 export const PERMISSION_READ = "permission.read";
+
+/**
+ * Backend read gate for the whole /api/web/economy surface (UX gating only).
+ * The backend enforces this single node on every economy endpoint (balances,
+ * server/player history, transaction detail, SSE). A richer permission list may
+ * arrive later; until then this one node gates both the player tab and the
+ * server-wide page.
+ */
+export const PERMISSION_ECONOMY_READ = "permission.economy.read";
+
+/**
+ * Granular write gates for the rank/permission surface (UX button-gating only;
+ * the backend enforces these + the authority ceiling, PERMISSION_API.md §1).
+ */
+export const PERMISSION_ROLE_CREATE = "permission.role.create";
+export const PERMISSION_ROLE_EDIT = "permission.role.edit";
+export const PERMISSION_ROLE_EDIT_INHERIT = "permission.role.edit.inherit";
+export const PERMISSION_ROLE_DELETE = "permission.role.delete";
+export const PERMISSION_GRANT_ROLE = "permission.grant.role";
+export const PERMISSION_GRANT_PERMISSION = "permission.grant.permission";
+
+/**
+ * Punishment-template management gates (UX button/nav gating only; the backend
+ * enforces these on every /api/web/punishment/templates call).
+ */
+export const PERMISSION_TEMPLATE_READ = "punishment.template.read";
+export const PERMISSION_TEMPLATE_CREATE = "punishment.template.create";
+export const PERMISSION_TEMPLATE_EDIT = "punishment.template.edit";
+export const PERMISSION_TEMPLATE_DELETE = "punishment.template.delete";

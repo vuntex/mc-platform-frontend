@@ -8,6 +8,8 @@ import { ArrowLeft, Loader2, ShieldX } from "lucide-react";
 import { addRoleInheritance, createRole } from "@/lib/api/permission";
 import { describeApiError } from "@/lib/api/errors";
 import { useRoles } from "@/hooks/use-roles";
+import { useAuth } from "@/auth/auth-context";
+import { PERMISSION_ROLE_CREATE } from "@/lib/config";
 import {
   Card,
   CardContent,
@@ -28,6 +30,8 @@ import { DefaultInheritanceWarning } from "@/components/roles/default-inheritanc
 export default function NewRolePage() {
   const router = useRouter();
   const { roles, status } = useRoles();
+  const { can } = useAuth();
+  const canCreate = can(PERMISSION_ROLE_CREATE);
 
   const [form, setForm] = useState<RoleFormState>(emptyRoleForm);
   const [inheritedIds, setInheritedIds] = useState<number[]>([]);
@@ -81,15 +85,24 @@ export default function NewRolePage() {
     );
   }
 
-  if (status === "forbidden") {
+  if (status === "forbidden" || !canCreate) {
     return (
-      <Alert>
-        <ShieldX className="h-4 w-4" />
-        <AlertTitle>Keine Berechtigung</AlertTitle>
-        <AlertDescription>
-          Dir fehlt die Berechtigung, um Rollen zu verwalten.
-        </AlertDescription>
-      </Alert>
+      <div className="space-y-4">
+        <Button asChild variant="ghost" size="sm" className="-ml-2">
+          <Link href="/roles">
+            <ArrowLeft aria-hidden />
+            Rollen
+          </Link>
+        </Button>
+        <Alert>
+          <ShieldX className="h-4 w-4" />
+          <AlertTitle>Keine Berechtigung</AlertTitle>
+          <AlertDescription>
+            Dir fehlt die Berechtigung <code>permission.role.create</code>, um
+            Rollen anzulegen.
+          </AlertDescription>
+        </Alert>
+      </div>
     );
   }
 

@@ -9,12 +9,29 @@ export interface LoginRequest {
   password: string;
 }
 
-/** Returned by /login and /session/refresh. Refresh token lives ONLY in the cookie. */
-export interface TokenPairResponse {
+/**
+ * Returned by the server-side code exchange (`POST /api/web-auth/token`) and by
+ * `POST /api/web-auth/session/refresh`. The refresh token lives ONLY in the
+ * (host-only, scope-`cp`) cookie — never in the body.
+ */
+export interface AccessTokenResponse {
   accessToken: string;
   /** Epoch millis (NOT seconds, NOT a relative expiresIn). */
   accessExpiresAtEpochMilli: number;
+  /** The token's audience — `"staff"` for the CP. */
+  audience: string;
   refreshExpiresAtEpochMilli: number;
+}
+
+/**
+ * POST /api/web-auth/token body — the server-to-server code exchange performed by
+ * the CP's BFF (src/lib/server/auth-exchange.ts). Carries the client secret, so
+ * it MUST never be constructed or sent from the browser.
+ */
+export interface TokenExchangeRequest {
+  code: string;
+  clientId: string;
+  clientSecret: string;
 }
 
 /** POST /api/web-auth/redeem body — shared by set-password & reset-password flows. */
@@ -119,6 +136,24 @@ export interface PlayerSummary {
 }
 
 /**
+ * GET /api/web/players/recent — a recently-active player. Ordered online-first,
+ * then by lastSeenEpochMilli descending. `lastSeenEpochMilli` is epoch MILLIS.
+ */
+export interface RecentPlayerSummary {
+  uuid: string;
+  name: string;
+  online: boolean;
+  lastSeenEpochMilli: number;
+}
+
+/** GET /api/web/players/stats — top-level player counters for the overview row. */
+export interface PlayerStatsResponse {
+  totalPlayers: number;
+  onlineNow: number;
+  newThisWeek: number;
+}
+
+/**
  * One active grant in a player's permission view. `label` is the role NAME for a
  * rank grant, or the permission STRING for a direct grant. `expiresAtEpochMilli`
  * null = permanent. Note: rank grants carry NO roleId — resolve via the role list.
@@ -133,8 +168,25 @@ export interface ActiveGrant {
   reason: string | null;
 }
 
-/** Opaque display descriptor — not rendered in this slice. */
-export type RoleDisplay = Record<string, unknown>;
+/** Display descriptor of the player's primary rank (PERMISSION_API.md §4). */
+export interface RoleDisplay {
+  displayName: string;
+  color: string | null;
+  prefix: string | null;
+  suffix: string | null;
+  tabListColor: string | null;
+  tabListIcon: string | null;
+  displayIcon: string | null;
+}
+
+/** Provenance of a single effective permission (direct vs inherited). */
+export interface EffectivePermissionEntry {
+  permission: string;
+  /** true = configured directly on the player; false = inherited via a role. */
+  own: boolean;
+  /** Role ids the permission is inherited from (empty for direct grants). */
+  inheritedFromRoleIds: number[];
+}
 
 /** A player's full permission state. Note: only `player` (UUID), no name. */
 export interface PlayerPermissionsResponse {
@@ -143,7 +195,31 @@ export interface PlayerPermissionsResponse {
   permissions: ActiveGrant[];
   /** Flattened effective set — read-only, "what this player can actually do". */
   effectivePermissions: string[];
+  /** Per-permission provenance (direct/inherited). */
+  sources: EffectivePermissionEntry[];
+  /** Display of the player's primary rank; null when none resolvable. */
   display: RoleDisplay | null;
+}
+
+/* --- permission catalog (grouped, described web permissions) ----------- */
+
+/** One catalog permission: its node key and a human description. */
+export interface PermissionCatalogEntry {
+  key: string;
+  description: string;
+}
+
+/** A themed group of catalog permissions. */
+export interface PermissionCatalogGroup {
+  key: string;
+  displayName: string;
+  description: string;
+  permissions: PermissionCatalogEntry[];
+}
+
+/** GET /api/web/permission/catalog — all assignable web permissions, grouped. */
+export interface PermissionCatalogResponse {
+  groups: PermissionCatalogGroup[];
 }
 
 /** Grant a role to a player. expiresInSeconds null = permanent; actor from JWT. */
@@ -164,4 +240,48 @@ export interface GrantPermissionWriteRequest {
 export interface RevokePermissionWriteRequest {
   permission: string;
   reason: string | null;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Punishment templates — web admin CRUD (exact backend field names).      */
+/* ---------------------------------------------------------------------- */
+
+/**
+ * A punishment template as the web admin sees it. `id` is the opaque UUID identity;
+ * `name` is the display label, `description` an internal staff note. `type` is
+ * WARN|MUTE|BAN; `level` is LOW|MEDIUM|HIGH (the tier gating who may apply it).
+ * `overridePermission` is null unless it overrides the level gate. `durationMillis`
+ * is 0 for WARN and permanent MUTE/BAN. `version` is the optimistic-locking token.
+ */
+export interface PunishmentTemplateAdminResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  type: string;
+  defaultReason: string;
+  durationMillis: number;
+  level: string;
+  overridePermission: string | null;
+  active: boolean;
+  version: number;
+  updatedBy: string | null;
+  updatedAtEpochMillis: number;
+}
+
+/**
+ * Create/update a template. No actor field (JWT principal is authoritative) and no
+ * id (generated on create, from the path on update). `durationMillis` null for WARN
+ * or a permanent MUTE/BAN; `overridePermission` null to gate by level;
+ * `expectedVersion` is required on update/delete (optimistic locking).
+ */
+export interface PunishmentTemplateWriteRequest {
+  name: string;
+  description: string | null;
+  type: string;
+  defaultReason: string;
+  durationMillis: number | null;
+  level: string;
+  overridePermission: string | null;
+  active: boolean;
+  expectedVersion: number | null;
 }
