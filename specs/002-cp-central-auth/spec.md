@@ -20,6 +20,16 @@ authorization-code flow. All existing staff features (permission/rank
 management, player search, punishments, economy) stay exactly as they are — only
 the authentication substrate changes.
 
+## Clarifications
+
+### Session 2026-07-06
+
+- Q: Are the existing CP redeem pages (`set-password`, `reset-password`) also removed and moved to auth.? → A: Yes — remove both; the set-a-password / linking-completion surface lives in auth. only.
+- Q: How is the CP sign-in entry triggered — automatic redirect or an explicit "Sign in" button? → A: Automatic — the former login route (and any unauthenticated hit on a protected route) redirects straight to auth.; there is no CP-owned login screen or button.
+- Q: Is the removal of CP-owned auth/linking/password UI part of this feature or a deferred follow-up? → A: Part of this feature; the "auth. is in production" condition is a deploy/merge precondition (release ordering), not a runtime feature flag in the CP.
+- Q: What next step does the "no access" (non-staff) state offer? → A: A clear message plus a single action that signs the user out and sends them back through the auth. sign-in entry (i.e. retry / switch account); no CP-internal navigation is offered.
+- Q: Where is the authorization-code→staff-token exchange and CP cookie issuance performed? → A: By a CP-owned server-side component (the CP's own backend-for-frontend), which holds the client secret and issues the first-party, host-only CP cookie; never the browser and never a shared/other-consumer service.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Staff member signs in via the central auth service (Priority: P1)
@@ -106,8 +116,9 @@ gone.
 **Acceptance Scenarios**:
 
 1. **Given** the CP is deployed as a pure consumer, **When** a user looks for a
-   login form, linking UI, or password-change UI inside the CP, **Then** none is
-   present in the CP.
+   login form, MC↔web linking UI, or password/redeem UI (including
+   `set-password` and `reset-password`) inside the CP, **Then** none is present
+   in the CP.
 2. **Given** auth. is confirmed to provide identity, linking, and password flows
    in production, **When** the corresponding CP UI is removed, **Then** the
    removal happens only after that confirmation (never leaving users with no path
@@ -148,11 +159,18 @@ gone.
 
 ### Functional Requirements
 
-- **FR-001**: The CP MUST NOT present its own login form. The CP's sign-in entry
-  point MUST redirect the user to the central auth service to confirm identity.
+- **FR-001**: The CP MUST NOT present its own login form or login screen. The
+  CP's sign-in entry MUST be an **automatic** redirect to the central auth
+  service: any unauthenticated hit on a protected route — and the former
+  `/login` route — redirects straight to auth. with no intermediate CP-owned
+  login page or "sign in" button.
 - **FR-002**: On return from the central auth service, the CP MUST obtain a
   CP/staff-scoped session by exchanging the returned single-use authorization
-  code server-side (never exposing the exchange credentials to the browser).
+  code via a **CP-owned server-side component** (the CP's own
+  backend-for-frontend) that holds the client secret; the exchange credentials
+  MUST never reach the browser and MUST never be delegated to a shared or
+  other-consumer service. This CP-owned server component is also responsible for
+  issuing the first-party, host-only CP session cookie to the browser.
 - **FR-003**: The CP MUST NOT treat the authorization code, or a confirmed
   identity alone, as a usable access credential; only the exchanged staff-scoped
   session grants access.
@@ -166,17 +184,21 @@ gone.
   the returning identity has no staff entitlement, the CP MUST show a clear
   "no access to the CP" message and MUST NOT enter a partial/broken authenticated
   state.
-- **FR-007**: The CP "no access" state MUST offer the user a sane next step (e.g.
-  sign out / retry with a different account) and MUST leave no unusable session
-  artifacts behind.
-- **FR-008**: The CP MUST remove the MC↔web account-linking UI; account linking
-  is owned by auth. The CP MUST route users needing linking to auth.
-- **FR-009**: The CP MUST remove the password-change/redeem UI; password
-  management is owned by auth. The CP MUST route users needing password changes
-  to auth.
-- **FR-010**: Removal of CP-owned auth/linking/password UI (FR-008, FR-009) MUST
-  occur only after auth. provides those flows in production, so users are never
-  left without a path to those actions.
+- **FR-007**: The CP "no access" state MUST present a clear message plus a
+  single recovery action that signs the user out and sends them back through the
+  auth. sign-in entry (retry / switch account); it MUST NOT offer CP-internal
+  navigation, and MUST leave no unusable session artifacts behind.
+- **FR-008**: The CP MUST remove the MC↔web account-linking UI (including any
+  in-CP linking hints); account linking is owned by auth. The CP MUST route
+  users needing linking to auth.
+- **FR-009**: The CP MUST remove the password-management UI, **including the
+  `set-password` and `reset-password` redeem landing pages**; both password
+  changes and the set-a-password/linking-completion redeem flow are owned by
+  auth. The CP MUST route users needing these to auth.
+- **FR-010**: Removal of CP-owned auth/linking/password UI (FR-008, FR-009) is
+  part of this feature but MUST be sequenced so it lands only after auth.
+  provides those flows in production. This gating is a **deploy/merge
+  precondition (release ordering)** — NOT a runtime feature flag in the CP.
 - **FR-011**: All existing staff features (permission/rank-management UI, player
   search, punishment templates, economy views, and the permission surface) MUST
   continue to function unchanged; only the authentication substrate changes.
