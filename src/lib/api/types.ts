@@ -3,12 +3,6 @@
  * service emits/consumes — do not rename without a backend change.
  */
 
-/** POST /api/web-auth/login body. The user types their Minecraft name as `username`. */
-export interface LoginRequest {
-  username: string;
-  password: string;
-}
-
 /**
  * Returned by the server-side code exchange (`POST /api/web-auth/token`) and by
  * `POST /api/web-auth/session/refresh`. The refresh token lives ONLY in the
@@ -32,12 +26,6 @@ export interface TokenExchangeRequest {
   code: string;
   clientId: string;
   clientSecret: string;
-}
-
-/** POST /api/web-auth/redeem body — shared by set-password & reset-password flows. */
-export interface RedeemRequest {
-  token: string;
-  password: string;
 }
 
 /** The caller's highest-weight active role, for self-display. */

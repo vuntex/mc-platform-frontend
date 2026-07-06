@@ -6,14 +6,13 @@
 export const API_ENDPOINTS = {
   /** Web-auth bridge + session lifecycle. */
   auth: {
-    /** POST { username, password } -> TokenPairResponse (+ sets mcweb_refresh cookie). */
-    login: "/api/web-auth/login",
-    /** POST (cookie + X-Refresh) -> TokenPairResponse (+ rotated cookie). */
+    // NOTE: sign-in uses the server-side authorization-code exchange
+    // `POST /api/web-auth/token`, called only from src/lib/server/auth-exchange.ts
+    // (the BFF) — NOT a browser endpoint, so it is intentionally not listed here.
+    /** POST (cookie + X-Refresh) -> AccessTokenResponse (+ rotated cookie). */
     refresh: "/api/web-auth/session/refresh",
     /** POST (cookie + X-Refresh) -> 204 (clears cookie; idempotent). */
     logout: "/api/web-auth/session/logout",
-    /** POST { token, password } -> 204. Shared by set-password & reset-password. */
-    redeem: "/api/web-auth/redeem",
   },
   /** Authenticated web endpoints (bearer token). */
   web: {

@@ -1,41 +1,18 @@
 import { api, refreshSession } from "@/lib/api/client";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
 import { REFRESH_CSRF_HEADER, REFRESH_CSRF_VALUE } from "@/lib/config";
-import type {
-  LoginRequest,
-  MeResponse,
-  RedeemRequest,
-  AccessTokenResponse,
-} from "@/lib/api/types";
-import { clearAccessToken, setAccessToken } from "@/lib/api/token-store";
+import type { MeResponse } from "@/lib/api/types";
+import { clearAccessToken } from "@/lib/api/token-store";
 
 /**
  * Auth service layer. Thin, typed wrappers over the central axios instance.
  * These are the only functions the UI/AuthContext call — never raw axios.
- */
-
-/**
- * POST /api/web-auth/login. On success the backend sets the httpOnly refresh
- * cookie (needs withCredentials to be stored) and returns the access token,
- * which we put into the in-memory store.
  *
- * A 401 here means "invalid credentials" and must NOT trigger a refresh.
+ * Sign-in is no longer handled here: the CP redirects to auth. and the
+ * authorization-code exchange happens server-side in
+ * `src/lib/server/auth-exchange.ts` (the BFF). This layer only covers the
+ * browser-side session lifecycle (silent refresh, logout) and identity.
  */
-export async function login(
-  payload: LoginRequest,
-): Promise<AccessTokenResponse> {
-  const { data } = await api.post<AccessTokenResponse>(
-    API_ENDPOINTS.auth.login,
-    payload,
-    {
-      skipAuthHeader: true,
-      skipAuthRefresh: true,
-      withCredentials: true, // required so the browser stores Set-Cookie
-    },
-  );
-  setAccessToken(data.accessToken);
-  return data;
-}
 
 /**
  * POST /api/web-auth/session/logout. Best-effort server-side revocation, then
@@ -52,17 +29,6 @@ export async function logout(): Promise<void> {
   } finally {
     clearAccessToken();
   }
-}
-
-/**
- * POST /api/web-auth/redeem — shared by the set-password and reset-password
- * flows. Public (token-authenticated via the body), so no bearer and no refresh.
- */
-export async function redeem(payload: RedeemRequest): Promise<void> {
-  await api.post(API_ENDPOINTS.auth.redeem, payload, {
-    skipAuthHeader: true,
-    skipAuthRefresh: true,
-  });
 }
 
 /** GET /api/web/me — backend-authoritative identity for display. */

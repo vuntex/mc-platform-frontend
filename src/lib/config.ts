@@ -36,9 +36,6 @@ export const LOGIN_ROUTE = "/login";
 /** Default landing route after a successful login / silent refresh. */
 export const DEFAULT_AUTHED_ROUTE = "/dashboard";
 
-/** Client-side comfort validation for redeem forms. Authoritative policy is the backend's. */
-export const PASSWORD_MIN_LENGTH = 8;
-
 /** Backend read gate for the whole /api/web/permission surface (UX gating only). */
 export const PERMISSION_READ = "permission.read";
 

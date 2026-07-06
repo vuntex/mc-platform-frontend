@@ -120,13 +120,13 @@ reachable in the CP (`/account/*` → 404); staff features still work.
 
 ### Implementation for User Story 3
 
-- [ ] T019 [P] [US3] Delete `src/app/account/set-password/page.tsx` and `src/app/account/reset-password/page.tsx` (and the now-empty `src/app/account/` tree).
-- [ ] T020 [P] [US3] Delete `src/components/redeem-form.tsx`.
-- [ ] T021 [US3] In `src/lib/api/auth.ts`, remove `login()` and `redeem()` (and their imports/exports); keep `logout()`, `fetchMe()`, and the re-exported `refreshSession`.
-- [ ] T022 [US3] In `src/lib/api/types.ts`, remove `LoginRequest` and `RedeemRequest` (now unreferenced after T014/T021).
-- [ ] T023 [US3] In `src/lib/api/endpoints.ts`, remove `auth.login` and `auth.redeem`; keep `auth.refresh`/`auth.logout` and `SESSION_CSRF_PATHS`. Add a comment noting `/api/web-auth/token` is server-side only (used from `src/lib/server/auth-exchange.ts`), not a browser endpoint.
-- [ ] T024 [US3] In `src/lib/config.ts`, remove `PASSWORD_MIN_LENGTH` (only the deleted redeem form used it) and any leftover login/linking hint constants.
-- [ ] T025 [US3] Grep the repo for lingering references to the removed surface (`/web link` hint text, `RedeemForm`, `set-password`, `reset-password`, `apiLogin`, `redeem(`) and remove/redirect them so nothing points at deleted CP flows (FR-008, FR-009).
+- [X] T019 [P] [US3] Delete `src/app/account/set-password/page.tsx` and `src/app/account/reset-password/page.tsx` (and the now-empty `src/app/account/` tree).
+- [X] T020 [P] [US3] Delete `src/components/redeem-form.tsx`.
+- [X] T021 [US3] In `src/lib/api/auth.ts`, remove `login()` and `redeem()` (and their imports/exports); keep `logout()`, `fetchMe()`, and the re-exported `refreshSession`.
+- [X] T022 [US3] In `src/lib/api/types.ts`, remove `LoginRequest` and `RedeemRequest` (now unreferenced after T014/T021).
+- [X] T023 [US3] In `src/lib/api/endpoints.ts`, remove `auth.login` and `auth.redeem`; keep `auth.refresh`/`auth.logout` and `SESSION_CSRF_PATHS`. Add a comment noting `/api/web-auth/token` is server-side only (used from `src/lib/server/auth-exchange.ts`), not a browser endpoint.
+- [X] T024 [US3] In `src/lib/config.ts`, remove `PASSWORD_MIN_LENGTH` (only the deleted redeem form used it) and any leftover login/linking hint constants.
+- [X] T025 [US3] Grep the repo for lingering references to the removed surface (`/web link` hint text, `RedeemForm`, `set-password`, `reset-password`, `apiLogin`, `redeem(`) and remove/redirect them so nothing points at deleted CP flows (FR-008, FR-009).
 
 **Checkpoint**: All three stories complete; no CP-owned auth/linking/password UI remains (SC-005).
 
