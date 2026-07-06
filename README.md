@@ -33,11 +33,14 @@ they are never shipped to the browser. See `specs/002-cp-central-auth/quickstart
 
 | Call    | Endpoint                            | Auth                          | Notes |
 |---------|-------------------------------------|-------------------------------|-------|
-| Login   | `POST /api/web-auth/login`          | none → sets `mcweb_refresh` cookie | body `{ username, password }` → `{ accessToken, accessExpiresAtEpochMilli, refreshExpiresAtEpochMilli }`. `withCredentials` so the cookie is stored. |
-| Refresh | `POST /api/web-auth/session/refresh`| httpOnly cookie + `X-Refresh` | same TokenPair shape + rotated cookie |
+| Token exchange | `POST /api/web-auth/token`   | client id + secret in body    | **server-side only** (BFF, `lib/server/auth-exchange.ts`) — trades the auth. authorization code for an `aud:"staff"` token; sets the host-only `mcweb_cp_refresh` cookie. `403` = staff-gate denied, `410` = code invalid/expired, `401` = client invalid. |
+| Refresh | `POST /api/web-auth/session/refresh`| httpOnly cookie + `X-Refresh` | `AccessTokenResponse` + rotated cookie |
 | Logout  | `POST /api/web-auth/session/logout` | httpOnly cookie + `X-Refresh` | 204, idempotent |
 | Me      | `GET /api/web/me`                   | Bearer access token           | `{ uuid, name }` — display only |
-| Redeem  | `POST /api/web-auth/redeem`         | single-use token in body      | `{ token, password }` → 204 / 410 / 422 / 409 |
+
+Sign-in is a browser redirect to auth. (`AUTH_BASE_URL/login?clientId=&redirectUri=`),
+not an API call. There is no CP login/redeem/password endpoint anymore — those
+flows live in auth.
 
 ### Decisions baked in
 
@@ -46,12 +49,12 @@ they are never shipped to the browser. See `specs/002-cp-central-auth/quickstart
 - **`X-Refresh` value is irrelevant** — the backend only checks it is present and
   non-empty. CSRF safety comes from custom-header-forces-preflight + Origin
   allow-list + SameSite=Strict. We send a constant `"web"`.
-- **Login error is deliberately uniform** — wrong password / unknown name / no
-  web_account all return `401 web_auth_invalid_credentials`. We show one message
-  ("Minecraft-Name oder Passwort ist falsch.") and a *static* `/web link` hint;
-  we never claim to detect the "no account" case.
-- **Identity from `/me`**, not from decoding the JWT. The typed-in `username` is
-  not reused for display.
+- **No CP login form** — the `/login` Route Handler stashes the sanitized return
+  path in a short-lived first-party cookie and redirects to auth.; `/auth/callback`
+  performs the server-side code exchange and re-emits `mcweb_cp_refresh` as a
+  host-only (`SameSite=Strict; Path=/api/web-auth/session`; no `Domain`) cookie.
+  A non-staff user (backend refuses the `aud:"staff"` token) lands on `/no-access`.
+- **Identity from `/me`**, not from decoding the JWT.
 
 ## Architecture
 
@@ -59,7 +62,7 @@ they are never shipped to the browser. See `specs/002-cp-central-auth/quickstart
 - `lib/api/client.ts` — the one Axios instance. Request interceptor attaches the
   bearer (except cookie-auth calls); response interceptor does **single-flight**
   refresh-on-401-then-retry, with loop guards (`skipAuthRefresh`, `_retried`).
-- `lib/api/auth.ts` — typed service wrappers (`login/logout/redeem/fetchMe`).
+- `lib/api/auth.ts` — typed service wrappers (`logout/fetchMe`, re-exports `refreshSession`).
 - `auth/auth-context.tsx` — owns auth state; runs the **silent refresh on app
   start** so a reload re-derives the session from the surviving cookie without
   flashing the login page.

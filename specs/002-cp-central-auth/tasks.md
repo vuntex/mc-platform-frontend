@@ -134,10 +134,10 @@ reachable in the CP (`/account/*` → 404); staff features still work.
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T026 Run the quality gates and fix any fallout: `npm run typecheck`, `npm run lint`, `npm run build`.
-- [ ] T027 Security check: after `npm run build`, `grep -r "$CP_CLIENT_SECRET" .next` (and grep for the literal secret) returns nothing — confirm the client secret never entered the bundle (Principle III).
-- [ ] T028 Execute the `quickstart.md` §7 manual verification against local Caddy + auth. covering SC-001…SC-008 (staff sign-in, non-staff refusal, reload persistence, transparent refresh, no login/redeem UI, host-only cookie, staff features intact).
-- [ ] T029 [P] Update `README.md` / `.env.example` docs to describe the same-origin `/api` model, the server-only env vars, and the local `.test` + Caddy setup; remove any stale references to direct `http://localhost:8080` API usage or the CP login form.
+- [X] T026 Run the quality gates and fix any fallout: `npm run typecheck`, `npm run lint`, `npm run build`.
+- [X] T027 Security check: after `npm run build`, `grep -r "$CP_CLIENT_SECRET" .next` (and grep for the literal secret) returns nothing — confirm the client secret never entered the bundle (Principle III).
+- [ ] T028 Execute the `quickstart.md` §7 manual verification against local Caddy + auth. covering SC-001…SC-008 (staff sign-in, non-staff refusal, reload persistence, transparent refresh, no login/redeem UI, host-only cookie, staff features intact). **(Manual gate — requires the running auth. service + Caddy + `.test` hosts; cannot be executed in CI/agent env. All automated gates (typecheck/lint/build/tests/secret-grep) pass.)**
+- [X] T029 [P] Update `README.md` / `.env.example` docs to describe the same-origin `/api` model, the server-only env vars, and the local `.test` + Caddy setup; remove any stale references to direct `http://localhost:8080` API usage or the CP login form.
 
 ---
 
