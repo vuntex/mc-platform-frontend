@@ -5,11 +5,15 @@ import {
   Gavel,
   LayoutDashboard,
   ShieldCheck,
+  Siren,
+  SlidersHorizontal,
   Users,
   type LucideIcon,
 } from "lucide-react";
 
 import {
+  PERMISSION_CASINO_CONFIG_VIEW,
+  PERMISSION_CASINO_CONTROL,
   PERMISSION_CASINO_STATS,
   PERMISSION_ECONOMY_READ,
   PERMISSION_READ,
@@ -65,5 +69,23 @@ export const NAV_ITEMS: NavItem[] = [
         permission: PERMISSION_CASINO_STATS,
       },
     ],
+  },
+  {
+    // Emergency casino kill-switch / maintenance — a top-level, one-click-reachable
+    // staff surface (gated by the toggle node; hard-stop + history are gated
+    // further inside). Intentionally NOT nested, so closing is never menus deep.
+    href: "/casino-control",
+    label: "Notschalter",
+    icon: Siren,
+    permission: PERMISSION_CASINO_CONTROL,
+  },
+  {
+    // Casino config editor — a casino operational tool, placed next to the
+    // kill-switch (both close/tune the casino without a redeploy). Gated by the
+    // view node; editing is gated further by the edit node inside the page.
+    href: "/casino-config",
+    label: "Konfiguration",
+    icon: SlidersHorizontal,
+    permission: PERMISSION_CASINO_CONFIG_VIEW,
   },
 ];

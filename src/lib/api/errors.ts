@@ -57,6 +57,25 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   player_not_found: "Dieser Spieler wurde nicht gefunden.",
   // Economy
   economy_transaction_not_found: "Diese Transaktion wurde nicht gefunden.",
+  // Economy — manual chip adjustment (Slice 014)
+  insufficient_funds:
+    "Das Guthaben reicht für diesen Abzug nicht aus. Es wurde nichts gebucht.",
+  concurrency_conflict:
+    "Zwischenzeitliche Änderung erkannt. Bitte lade neu und versuche es erneut.",
+  // Casino kill-switch / control (Slice 013)
+  reason_required: "Für diese Aktion ist ein Grund erforderlich.",
+  invalid_request: "Ungültige Anfrage.",
+  casino_game_disabled: "Dieses Spiel ist derzeit deaktiviert.",
+  casino_maintenance: "Das Casino befindet sich im Wartungsmodus.",
+  // Casino config editor (Slice 015)
+  version_conflict:
+    "Zwischenzeitliche Änderung erkannt. Bitte lade die Konfiguration neu und wende deine Änderung erneut an.",
+  rtp_hard_block:
+    "Speichern blockiert: Der berechnete RTP liegt bei 100 % oder höher – das ist nie zulässig und kann nicht erzwungen werden.",
+  rtp_out_of_band:
+    "Der berechnete RTP liegt außerhalb des zulässigen Bands. Mit Begründung kann das Speichern erzwungen werden.",
+  simulation_failed:
+    "Die RTP-Simulation konnte nicht rechtzeitig abgeschlossen werden. Es wurde nichts übernommen – bitte erneut versuchen.",
   // Punishment templates
   template_conflict:
     "Konflikt: Der Schlüssel existiert bereits oder die Vorlage wurde zwischenzeitlich geändert. Bitte neu laden.",

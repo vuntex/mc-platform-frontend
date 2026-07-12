@@ -89,6 +89,14 @@ export const API_ENDPOINTS = {
     history: "/api/web/economy/history",
     /** GET -> TransactionDetailResponse. Unknown id -> 404 economy_transaction_not_found. */
     transaction: (id: string) => `/api/web/economy/transactions/${id}`,
+    /**
+     * POST AdjustChipsRequest -> AdjustChipsResponse (WEB_API.md §8, Slice 014).
+     * Manual CHIPS correction (credit/debit) with a mandatory reason; gated
+     * backend-side by aud:"staff" + `permission.economy.adjust`. Event-sourced
+     * (source='ADMIN:adjustment'); `idempotencyKey` makes a replay a no-op.
+     */
+    chipAdjustments: (uuid: string) =>
+      `/api/web/economy/players/${uuid}/chips/adjustments`,
     /** GET (SSE, ?player=) -> stream of BalanceStreamEvent frames. Bearer via fetch-SSE. */
     stream: "/api/web/economy/stream",
   },
@@ -105,6 +113,51 @@ export const API_ENDPOINTS = {
     playerStats: (uuid: string) => `/api/web/casino/stats/players/${uuid}`,
     /** POST -> RebuildResultResponse. OUT OF SCOPE (maintenance replay); not surfaced. */
     rebuild: "/api/web/casino/stats/rebuild",
+  },
+  /**
+   * Casino kill-switch / maintenance control (Slice 013). Writes are gated
+   * backend-side by aud:"staff" + a per-endpoint node (control / killswitch /
+   * audit) — a 403 is a friendly "not allowed" state. `global overrides per-game`:
+   * the returned status is EFFECTIVE. Enforcement lives at the play entry, not here.
+   * WEB_API.md § Casino Kill-Switch/Wartungsmodus + CASINO_API.md § Kill-switch status.
+   */
+  casinoControl: {
+    /**
+     * GET -> CasinoStatusResponse. The read path for the current flag state.
+     * PUBLIC (permitAll, no token required); returns the EFFECTIVE availability
+     * (global maintenance already overrides per-game). CASINO_API.md § Kill-switch status.
+     */
+    status: "/api/casino/status",
+    /** PUT ToggleGameRequest -> CasinoStatusResponse. {game} ∈ crash|slots (case-insensitive; else 400). */
+    toggleGame: (game: string) =>
+      `/api/web/casino/control/games/${encodeURIComponent(game)}`,
+    /** PUT MaintenanceRequest -> CasinoStatusResponse. maintenance=true closes the WHOLE casino. */
+    maintenance: "/api/web/casino/control/maintenance",
+    /** POST HardStopRequest -> HardStopResponse. Aborts the running Crash round + refunds active bets; reason MANDATORY (empty -> 400). */
+    crashHardStop: "/api/web/casino/control/crash/hard-stop",
+    /** GET ?limit= -> AuditEntryResponse[] (newest first; limit 1..200, default 50). */
+    audit: "/api/web/casino/control/audit",
+  },
+  /**
+   * Casino config editor (Slice 015). Runtime-editable, versioned casino config
+   * (bet-limits, RTP target, crash timing, and the slot math model). Reads gated
+   * by `permission.casino.config.view`, writes by `permission.casino.config.edit`
+   * (403 = friendly "no permission"). Each scalar carries its own `expectedVersion`
+   * (OCC -> 409 `version_conflict`). A slot-model publish runs a synchronous
+   * Monte-Carlo RTP simulation (save-time guardrail: 422 `rtp_hard_block` /
+   * `rtp_out_of_band` / `simulation_failed`). The acting staff comes from the JWT.
+   * WEB_API.md § Casino — Config-Editor.
+   */
+  casinoConfig: {
+    /** GET -> ConfigSnapshotResponse (scalar groups crash|slots|guardrail + active slot model). */
+    snapshot: "/api/web/casino/config",
+    /** PUT ScalarUpdateRequest -> ScalarUpdateResponse. {group} ∈ crash|slots|guardrail (else 400). */
+    scalars: (group: string) =>
+      `/api/web/casino/config/scalars/${encodeURIComponent(group)}`,
+    /** PUT SlotModelPublishRequest -> ModelPublishResponse. Publishes a new immutable model version. */
+    slotsModel: "/api/web/casino/config/slots/model",
+    /** GET ?limit= -> AuditEntryResponse[] (newest first; limit 1..200, default 50). */
+    audit: "/api/web/casino/config/audit",
   },
 } as const;
 

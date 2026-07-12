@@ -19,6 +19,13 @@ export interface UsePlayerBalancesResult {
   reload: () => Promise<void>;
   /** Merge a live frame (staleness-gated per currency). Wired by the tab's stream. */
   applyFrame: (frame: BalanceStreamEvent) => void;
+  /**
+   * Set a currency's balance from an authoritative write response (e.g. a chip
+   * adjustment) — reflects the new balance instantly, without a load spinner.
+   * Not version-gated: the caller already has the fresh figure; any later SSE
+   * frame reconciles harmlessly.
+   */
+  setCurrencyBalance: (currencyCode: string, balance: number) => void;
 }
 
 /**
@@ -88,6 +95,25 @@ export function usePlayerBalances(uuid: string): UsePlayerBalancesResult {
     [uuid],
   );
 
+  const setCurrencyBalance = useCallback(
+    (currencyCode: string, balance: number) => {
+      setMap((prev) => {
+        const existing = prev[currencyCode];
+        const entry: PlayerBalanceEntry = existing
+          ? { ...existing, balance }
+          : {
+              currencyCode,
+              displayName: currencyCode,
+              symbol: null,
+              decimalPlaces: 0,
+              balance,
+            };
+        return { ...prev, [currencyCode]: entry };
+      });
+    },
+    [],
+  );
+
   const balances = useMemo(
     () =>
       Object.values(map).sort((a, b) =>
@@ -96,5 +122,5 @@ export function usePlayerBalances(uuid: string): UsePlayerBalancesResult {
     [map],
   );
 
-  return { balances, status, error, reload, applyFrame };
+  return { balances, status, error, reload, applyFrame, setCurrencyBalance };
 }

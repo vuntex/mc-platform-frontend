@@ -1,6 +1,8 @@
 import { api } from "@/lib/api/client";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
 import type {
+  AdjustChipsRequest,
+  AdjustChipsResponse,
   EconomyEventType,
   EconomyHistoryResponse,
   PlayerBalancesResponse,
@@ -8,9 +10,10 @@ import type {
 } from "@/lib/api/economy-types";
 
 /**
- * Economy read service — thin, typed wrappers over the ONE central axios
- * instance (bearer + single-flight refresh live there). Components/hooks call
- * these, never raw axios. Read-only: no write calls in this slice.
+ * Economy service — thin, typed wrappers over the ONE central axios instance
+ * (bearer + single-flight refresh live there). Components/hooks call these,
+ * never raw axios. Mostly read-only; the single write is the staff-gated manual
+ * chip adjustment (adjustPlayerChips).
  */
 
 /** Keyset history query. `source` only applies to the server-wide feed. */
@@ -89,4 +92,37 @@ export async function getTransaction(
     API_ENDPOINTS.economy.transaction(transactionId),
   );
   return data;
+}
+
+/**
+ * POST a manual CHIPS adjustment (WEB_API.md §8, Slice 014). Staff-gated
+ * backend-side (aud:"staff" + permission.economy.adjust). The `idempotencyKey`
+ * in the request makes a retry with the SAME key a no-op replay (no second
+ * effect) — the caller must send a fresh key per intended adjustment and reuse
+ * it across retries of that same intent. Returns the fresh authoritative
+ * balance.
+ */
+export async function adjustPlayerChips(
+  uuid: string,
+  req: AdjustChipsRequest,
+): Promise<AdjustChipsResponse> {
+  const { data } = await api.post<AdjustChipsResponse>(
+    API_ENDPOINTS.economy.chipAdjustments(uuid),
+    req,
+  );
+  return data;
+}
+
+/**
+ * Fresh idempotency key for one intended adjustment. Reused across retries of
+ * the same intent so a double-click / network retry cannot double-book; a new
+ * intent must call this again. `crypto.randomUUID` is available in the CP's
+ * secure (https) browser context; the timestamp fallback keeps tests/SSR safe.
+ */
+export function newIdempotencyKey(): string {
+  const uuid =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return `adjust-${uuid}`;
 }

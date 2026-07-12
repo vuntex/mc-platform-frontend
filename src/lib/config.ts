@@ -49,6 +49,23 @@ export const PERMISSION_READ = "permission.read";
 export const PERMISSION_ECONOMY_READ = "permission.economy.read";
 
 /**
+ * Backend gate for manual CHIPS adjustments (UX gating only; WEB_API.md §8,
+ * Slice 014). The backend enforces aud:"staff" + this node on the adjustment
+ * endpoint — a missing node is a friendly hidden-action state; the backend
+ * returns 403 either way. Independent of permission.economy.read: a staffer may
+ * be allowed to READ economy data without being allowed to CORRECT balances.
+ */
+export const PERMISSION_ECONOMY_ADJUST = "permission.economy.adjust";
+
+/**
+ * Client-side ceiling for a single chip adjustment, mirroring the backend
+ * default `mcplatform.economy.adjustment.max-amount-units` (100_000_000). The
+ * backend is authoritative (>max -> 400 bad_request); this only lets us flag an
+ * out-of-range amount before a pointless round-trip.
+ */
+export const MAX_CHIP_ADJUSTMENT_UNITS = 100_000_000;
+
+/**
  * Backend gate for the STATS-1 admin casino-stats surface (UX gating only).
  * Enforced backend-side (aud:"staff" + this node) on every /api/web/casino/stats
  * endpoint — a 403 is a friendly "no permission" state, not a load error. This
@@ -57,6 +74,31 @@ export const PERMISSION_ECONOMY_READ = "permission.economy.read";
  * see specs/003-admin-casino-stats).
  */
 export const PERMISSION_CASINO_STATS = "permission.casino.stats";
+
+/**
+ * Casino kill-switch / maintenance surface gates (UX gating only; the backend
+ * enforces aud:"staff" + these nodes — WEB_API.md § Casino Kill-Switch, Slice 013).
+ * Three DISTINCT nodes with escalating scope:
+ *   - control    → per-game + global maintenance toggles (the everyday operation).
+ *   - killswitch → the money-moving Crash hard-stop (stricter; aborts + refunds).
+ *   - audit      → reading the toggle/hard-stop history (the extra visibility node).
+ * A missing node is a friendly "no permission" state; the backend returns 403.
+ */
+export const PERMISSION_CASINO_CONTROL = "permission.casino.control";
+export const PERMISSION_CASINO_KILLSWITCH = "permission.casino.killswitch";
+export const PERMISSION_CASINO_AUDIT = "permission.casino.audit";
+
+/**
+ * Casino config-editor surface gates (UX gating only; the backend enforces
+ * aud:"staff" + these nodes — WEB_API.md § Casino Config-Editor, Slice 015).
+ * Two DISTINCT nodes:
+ *   - config.view → read the config (scalars + active slot model) + its history.
+ *   - config.edit → write scalars / publish a slot model (strict — a write moves
+ *                   the house edge). Holding view alone shows a read-only surface.
+ * A missing node is a friendly "no permission" state; the backend returns 403.
+ */
+export const PERMISSION_CASINO_CONFIG_VIEW = "permission.casino.config.view";
+export const PERMISSION_CASINO_CONFIG_EDIT = "permission.casino.config.edit";
 
 /**
  * Granular write gates for the rank/permission surface (UX button-gating only;

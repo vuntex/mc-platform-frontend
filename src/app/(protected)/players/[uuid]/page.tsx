@@ -146,7 +146,7 @@ function PlayerDetail() {
               </TabsContent>
               {canEconomy && (
                 <TabsContent value="economy" className="pt-4">
-                  <PlayerEconomyTab uuid={uuid} />
+                  <PlayerEconomyTab uuid={uuid} playerName={displayName} />
                 </TabsContent>
               )}
               {canCasino && (

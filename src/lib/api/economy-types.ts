@@ -83,6 +83,32 @@ export interface TransactionDetailResponse {
   legs: TransactionLegDto[]; // 1 (SINGLE) or 2 (TRANSFER); may be 1 for a broken transfer
 }
 
+/** Direction of a manual chip adjustment (WEB_API.md §8). */
+export type AdjustDirection = "CREDIT" | "DEBIT";
+
+/**
+ * Manual CHIPS adjustment request (WEB_API.md §8). The actor is derived from the
+ * JWT, never the body. `amount` is a positive smallest-unit value; `reason` is
+ * mandatory (1–512 chars trimmed); `idempotencyKey` must be non-empty and makes
+ * a replay a no-op (no second effect).
+ */
+export interface AdjustChipsRequest {
+  direction: AdjustDirection;
+  amount: number;
+  reason: string;
+  idempotencyKey: string;
+}
+
+/** Manual CHIPS adjustment result. `balance` is the fresh authoritative balance. */
+export interface AdjustChipsResponse {
+  player: string; // UUID
+  currency: string; // "CHIPS"
+  direction: AdjustDirection;
+  amount: number;
+  balance: number; // new authoritative balance, smallest unit
+  replayed: boolean; // true = idempotent replay, no second effect
+}
+
 /** SSE frame (ECO_API.md §SSE). No playerName — resolve via the name cache. */
 export interface BalanceStreamEvent {
   playerUuid: string;
