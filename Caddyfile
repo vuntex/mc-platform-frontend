@@ -36,6 +36,11 @@ casino.xenoria.test {
 	handle /api/* {
 		reverse_proxy localhost:8080
 	}
+	# WebSocket-Live-Tisch (/ws/casino/crash) ans Backend. Caddy handhabt den
+	# Upgrade automatisch. Ohne diesen Block landet /ws beim Next-Dev-Server.
+	handle /ws/* {
+		reverse_proxy localhost:8080
+	}
 	handle {
 		reverse_proxy localhost:3002
 	}

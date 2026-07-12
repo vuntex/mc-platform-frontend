@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ExchangeResult } from "@/lib/server/auth-exchange";
 
@@ -24,8 +24,14 @@ function location(res: Response): string {
 }
 
 describe("GET /auth/callback", () => {
+  beforeEach(() => {
+    // The callback derives its public redirect origin from CP_REDIRECT_URI.
+    vi.stubEnv("CP_REDIRECT_URI", "https://cp.xenoria.test/auth/callback");
+  });
+
   afterEach(() => {
     exchangeCode.mockReset();
+    vi.unstubAllEnvs();
   });
 
   it("redirects a staff_gate result to /no-access with no refresh cookie", async () => {

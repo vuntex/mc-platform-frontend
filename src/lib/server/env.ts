@@ -43,3 +43,13 @@ export function clientSecret(): string {
 export function redirectUri(): string {
   return required("CP_REDIRECT_URI");
 }
+
+/**
+ * CP's own PUBLIC origin (scheme + host), derived from the configured callback
+ * URI. Use this as the base for browser-facing redirects instead of the
+ * incoming request URL, which — behind the Caddy reverse proxy — resolves to the
+ * internal upstream (e.g. http://localhost:3001) and would leak that origin.
+ */
+export function webOrigin(): string {
+  return new URL(redirectUri()).origin;
+}
