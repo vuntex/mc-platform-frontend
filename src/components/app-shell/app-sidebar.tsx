@@ -16,7 +16,14 @@ interface AppSidebarProps {
 export function AppSidebar({ onNavigate }: AppSidebarProps) {
   const pathname = usePathname();
   const { can } = useAuth();
-  const items = NAV_ITEMS.filter((i) => !i.permission || can(i.permission));
+  // A parent is visible when its own permission passes OR at least one child is
+  // visible — so a casino.stats-only holder still sees the Wirtschaft category and
+  // the Casino page within it, even without permission.economy.read.
+  const isVisible = (item: NavItem): boolean =>
+    !item.permission ||
+    can(item.permission) ||
+    (item.children ?? []).some((c) => !c.permission || can(c.permission));
+  const items = NAV_ITEMS.filter(isVisible);
 
   /**
    * A parent that has children owns only its exact page — its subtree belongs to

@@ -10,10 +10,11 @@ import { isValidMinecraftName } from "@/lib/minecraft";
 import { usePlayerName } from "@/hooks/use-player-name";
 import { useRoles } from "@/hooks/use-roles";
 import { useAuth } from "@/auth/auth-context";
-import { PERMISSION_ECONOMY_READ } from "@/lib/config";
+import { PERMISSION_CASINO_STATS, PERMISSION_ECONOMY_READ } from "@/lib/config";
 import type { PlayerSummary } from "@/lib/api/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlayerEconomyTab } from "@/components/economy/player-economy-tab";
+import { PlayerCasinoTab } from "@/components/casino/player-casino-tab";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,9 @@ function PlayerDetail() {
   const { can } = useAuth();
   // Economy is gated by its own node; hide the tab entirely when it's missing.
   const canEconomy = can(PERMISSION_ECONOMY_READ);
+  // Casino stats are gated by their own node (permission.casino.stats), independent
+  // of economy — hide the tab entirely when it's missing.
+  const canCasino = can(PERMISSION_CASINO_STATS);
 
   return (
     <div className="space-y-6">
@@ -120,6 +124,9 @@ function PlayerDetail() {
                 {canEconomy && (
                   <TabsTrigger value="economy">Economy</TabsTrigger>
                 )}
+                {canCasino && (
+                  <TabsTrigger value="casino">Casino</TabsTrigger>
+                )}
                 {UPCOMING_TABS.map((tab) => (
                   <TabsTrigger
                     key={tab.value}
@@ -140,6 +147,11 @@ function PlayerDetail() {
               {canEconomy && (
                 <TabsContent value="economy" className="pt-4">
                   <PlayerEconomyTab uuid={uuid} />
+                </TabsContent>
+              )}
+              {canCasino && (
+                <TabsContent value="casino" className="pt-4">
+                  <PlayerCasinoTab uuid={uuid} />
                 </TabsContent>
               )}
             </Tabs>

@@ -49,6 +49,16 @@ export const PERMISSION_READ = "permission.read";
 export const PERMISSION_ECONOMY_READ = "permission.economy.read";
 
 /**
+ * Backend gate for the STATS-1 admin casino-stats surface (UX gating only).
+ * Enforced backend-side (aud:"staff" + this node) on every /api/web/casino/stats
+ * endpoint — a 403 is a friendly "no permission" state, not a load error. This
+ * single node gates BOTH the server-wide casino page and the per-player tab, and
+ * is independent of permission.economy.read (holding it alone is sufficient;
+ * see specs/003-admin-casino-stats).
+ */
+export const PERMISSION_CASINO_STATS = "permission.casino.stats";
+
+/**
  * Granular write gates for the rank/permission surface (UX button-gating only;
  * the backend enforces these + the authority ceiling, PERMISSION_API.md §1).
  */
