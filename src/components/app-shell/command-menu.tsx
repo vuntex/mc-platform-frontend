@@ -34,7 +34,16 @@ export function CommandMenu({ className, enableShortcut = true }: CommandMenuPro
   const [query, setQuery] = useState("");
   const { results, loading, error } = usePlayerSearch(query);
 
-  const visibleNav = NAV_ITEMS.filter((i) => !i.permission || can(i.permission));
+  // Flatten parents + their permitted children so nested pages (e.g. Casino under
+  // Wirtschaft) are reachable from the palette; a parent appears only if its own
+  // permission passes, children are gated independently.
+  const visibleNav = NAV_ITEMS.flatMap((i) => {
+    const self = !i.permission || can(i.permission) ? [i] : [];
+    const children = (i.children ?? []).filter(
+      (c) => !c.permission || can(c.permission),
+    );
+    return [...self, ...children];
+  });
 
   useEffect(() => {
     if (!enableShortcut) return;

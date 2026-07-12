@@ -1,5 +1,6 @@
 import {
   Coins,
+  Dice5,
   FileText,
   Gavel,
   LayoutDashboard,
@@ -9,6 +10,7 @@ import {
 } from "lucide-react";
 
 import {
+  PERMISSION_CASINO_STATS,
   PERMISSION_ECONOMY_READ,
   PERMISSION_READ,
   PERMISSION_TEMPLATE_READ,
@@ -53,5 +55,15 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Wirtschaft",
     icon: Coins,
     permission: PERMISSION_ECONOMY_READ,
+    children: [
+      {
+        href: "/economy/casino",
+        label: "Casino",
+        icon: Dice5,
+        // Gated by the casino node ALONE — holding it is sufficient to reach this
+        // page even without permission.economy.read (see app-sidebar parent rule).
+        permission: PERMISSION_CASINO_STATS,
+      },
+    ],
   },
 ];

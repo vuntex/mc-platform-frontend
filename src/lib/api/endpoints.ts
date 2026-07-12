@@ -92,6 +92,20 @@ export const API_ENDPOINTS = {
     /** GET (SSE, ?player=) -> stream of BalanceStreamEvent frames. Bearer via fetch-SSE. */
     stream: "/api/web/economy/stream",
   },
+  /**
+   * Read-only STATS-1 admin casino-stats surface (Slice: 003-admin-casino-stats).
+   * All gated by aud:"staff" + `permission.casino.stats` (403 = friendly "no
+   * permission" state). Money/counters BIGINT; RTP/hit-rate in bps; multipliers in
+   * hundredths; times epochMs; null = not computable. WEB_API.md § Casino-Stats (Admin).
+   */
+  casino: {
+    /** GET -> ServerCasinoStatsResponse (server-wide aggregate). */
+    server: "/api/web/casino/stats/server",
+    /** GET -> AdminPlayerCasinoStatsResponse. No-activity player -> 200 zeroes, not 404. */
+    playerStats: (uuid: string) => `/api/web/casino/stats/players/${uuid}`,
+    /** POST -> RebuildResultResponse. OUT OF SCOPE (maintenance replay); not surfaced. */
+    rebuild: "/api/web/casino/stats/rebuild",
+  },
 } as const;
 
 /**
